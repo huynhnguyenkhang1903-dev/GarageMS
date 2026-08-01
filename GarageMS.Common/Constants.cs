@@ -92,6 +92,11 @@ namespace GarageMS.Common
         public const string AppointmentView = "APPOINTMENT_VIEW";
         public const string AppointmentEdit = "APPOINTMENT_EDIT";
 
+        public const string PromotionView = "PROMOTION_VIEW";
+        public const string PromotionCreate = "PROMOTION_CREATE";
+        public const string PromotionApprove = "PROMOTION_APPROVE";
+        public const string PromotionDelete = "PROMOTION_DELETE";
+
         public const string EmployeeView = "EMPLOYEE_VIEW";
         public const string EmployeeCreate = "EMPLOYEE_CREATE";
         public const string EmployeeEdit = "EMPLOYEE_EDIT";

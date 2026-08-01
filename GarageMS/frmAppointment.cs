@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using GarageMS.BUS;
+using GarageMS.Common.Data;
 using GarageMS.Common.UI;
 using GarageMS.DTO;
 
@@ -50,7 +51,7 @@ namespace GarageMS
             _cboStatus.SelectedIndex = 0;
             _cboStatus.SelectedIndexChanged += (s, e) => LoadData();
 
-            _btnAdd = ThemeManager.CreateButton("Thêm mới", "primary", 110);
+            _btnAdd = ThemeManager.CreateButton(SessionContext.IsCustomer ? "Tạo lịch hẹn" : "Thêm mới", "primary", 110);
             _btnEdit = ThemeManager.CreateButton("Sửa", "outline", 90);
             _btnDelete = ThemeManager.CreateButton("Hủy hẹn", "danger", 90);
             var x = 470;
@@ -81,7 +82,7 @@ namespace GarageMS
         private void LoadData()
         {
             string status = _cboStatus.SelectedIndex <= 0 ? null : _cboStatus.SelectedItem.ToString();
-            var list = _svc.SearchAppointments(_txtSearch.Text, status, null, null);
+            var list = _svc.SearchAppointments(_txtSearch.Text, status, SessionContext.ScopeCustomerId, null, null);
             _grid.Columns.Clear();
             FormUtil.SetupGrid(_grid,
                 "Id|ID|50|H",
@@ -102,7 +103,7 @@ namespace GarageMS
         {
             if (_grid.CurrentRow == null || _grid.CurrentRow.Cells[0].Value == null) return null;
             var id = Convert.ToInt32(_grid.CurrentRow.Cells[0].Value);
-            foreach (var a in _svc.SearchAppointments("", null, null, null))
+            foreach (var a in _svc.SearchAppointments("", null, SessionContext.ScopeCustomerId, null, null))
                 if (a.Id == id) return a;
             return null;
         }
@@ -191,6 +192,17 @@ namespace GarageMS
         {
             foreach (var c in _cus.Search(""))
                 _cboCustomer.Items.Add(new ComboItem<Customer>(c, c.FullName + " (" + c.Phone + ")"));
+
+            if (SessionContext.IsCustomer)
+            {
+                _cboCustomer.Enabled = false;
+                _cboCustomer.Items.Clear();
+                foreach (var c in _cus.Search(""))
+                    if (c.Id == (SessionContext.CurrentCustomerId ?? -1))
+                        _cboCustomer.Items.Add(new ComboItem<Customer>(c, c.FullName + " (" + c.Phone + ")"));
+                if (_cboCustomer.Items.Count > 0) _cboCustomer.SelectedIndex = 0;
+            }
+
             if (_app == null)
             {
                 if (_cboCustomer.Items.Count > 0) _cboCustomer.SelectedIndex = 0;

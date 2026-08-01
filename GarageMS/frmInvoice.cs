@@ -1,7 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using GarageMS.BUS;
+using GarageMS.Common;
+using GarageMS.Common.Data;
+using GarageMS.Common.Reports;
 using GarageMS.Common.UI;
 using GarageMS.DTO;
 
@@ -62,6 +66,9 @@ namespace GarageMS
             _btnPay.Click += (s, e) => Pay(Selected());
             _btnVoid.Click += (s, e) => Void(Selected());
 
+            _btnPay.Visible = SessionContext.HasPermission(Perm.PaymentCreate);
+            _btnVoid.Visible = SessionContext.HasPermission(Perm.InvoiceVoid);
+
             _grid = new DataGridView { Dock = DockStyle.Fill, Tag = "card" };
             _grid.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) OpenDetail(Selected()); };
 
@@ -80,7 +87,7 @@ namespace GarageMS
         private void LoadData()
         {
             string status = _cboStatus.SelectedIndex <= 0 ? null : InvoiceCode(_cboStatus.SelectedItem.ToString());
-            var list = _svc.Search(_txtSearch.Text, status);
+            var list = _svc.Search(_txtSearch.Text, status, SessionContext.ScopeCustomerId);
             _grid.Columns.Clear();
             FormUtil.SetupGrid(_grid,
                 "Id|ID|50|H",
@@ -154,7 +161,7 @@ namespace GarageMS
         private readonly InvoiceService _svc;
         private Label _lblHeader, _lblDebt;
         private DataGridView _gridItems, _gridPayments;
-        private Button _btnPay, _btnVoid, _btnClose;
+        private Button _btnPay, _btnVoid, _btnPrint, _btnEdit, _btnClose;
 
         public InvoiceDetailDialog(int invId, InvoiceService svc)
         {
@@ -203,13 +210,22 @@ namespace GarageMS
 
             _btnPay = ThemeManager.CreateButton("Thu tiền", "success", 100, 34);
             _btnVoid = ThemeManager.CreateButton("Hủy hóa đơn", "danger", 120, 34);
+            _btnPrint = ThemeManager.CreateButton("In hóa đơn", "outline", 100, 34);
+            _btnEdit = ThemeManager.CreateButton("Sửa", "outline", 80, 34);
             _btnClose = ThemeManager.CreateButton("Đóng", "outline", 90, 34);
             _btnPay.Click += (s, e) => Pay();
             _btnVoid.Click += (s, e) => Void();
+            _btnPrint.Click += (s, e) => Print();
+            _btnEdit.Click += (s, e) => Edit();
             _btnClose.Click += (s, e) => Close();
 
-            var bx = 620;
-            foreach (var b in new[] { _btnPay, _btnVoid, _btnClose })
+            _btnPay.Visible = SessionContext.HasPermission(Perm.PaymentCreate);
+            _btnVoid.Visible = SessionContext.HasPermission(Perm.InvoiceVoid);
+            _btnPrint.Visible = SessionContext.HasPermission(Perm.InvoicePrint);
+            _btnEdit.Visible = SessionContext.HasPermission(Perm.PaymentView);
+
+            var bx = 560;
+            foreach (var b in new[] { _btnPay, _btnVoid, _btnPrint, _btnEdit, _btnClose })
             {
                 b.Location = new Point(bx, 10);
                 bx += b.Width + 8;
@@ -234,6 +250,8 @@ namespace GarageMS
                             FormUtil.FormatVnd(inv.PaidAmount) + " | Còn nợ: " + FormUtil.FormatVnd(inv.DebtAmount);
             _btnPay.Enabled = inv.Status != "VOID";
             _btnVoid.Enabled = inv.Status != "VOID";
+            _btnPrint.Enabled = inv.Status != "VOID";
+            _btnEdit.Enabled = inv.Status != "VOID";
 
             var items = _svc.GetItems(_invId);
             _gridItems.Columns.Clear();
@@ -277,6 +295,55 @@ namespace GarageMS
             var op = _svc.Void(_invId);
             if (op.Success) { FormUtil.ShowSuccess(op.Message); Reload(); }
             else FormUtil.ShowError(op.Message);
+        }
+
+        private void Print()
+        {
+            var inv = _svc.GetById(_invId);
+            if (inv == null || inv.Status == "VOID") return;
+            using (var dlg = new SaveFileDialog { Filter = "PDF|*.pdf", FileName = "HoaDon_" + inv.Code + ".pdf" })
+            {
+                if (dlg.ShowDialog() != DialogResult.OK) return;
+                var table = new System.Data.DataTable("InvoiceItems");
+                table.Columns.Add("Loại", typeof(string));
+                table.Columns.Add("Tên", typeof(string));
+                table.Columns.Add("SL", typeof(decimal));
+                table.Columns.Add("Đơn giá", typeof(decimal));
+                table.Columns.Add("Giảm", typeof(decimal));
+                table.Columns.Add("Thành tiền", typeof(decimal));
+                foreach (var it in _svc.GetItems(_invId))
+                    table.Rows.Add(it.ItemTypeDisplay, it.Name, it.Quantity, it.UnitPrice, it.Discount, it.Amount);
+
+                var header = new Dictionary<string, string>
+                {
+                    ["Số hóa đơn"] = inv.Code,
+                    ["Khách hàng"] = inv.CustomerName + " (" + inv.CustomerPhone + ")",
+                    ["Biển số"] = inv.PlateNumber,
+                    ["Ngày lập"] = FormUtil.FormatDate(inv.InvoiceDate),
+                    ["Tạm tính"] = FormUtil.FormatVnd(inv.SubTotal),
+                    ["Chiết khấu"] = FormUtil.FormatVnd(inv.DiscountAmount),
+                    ["Thuế"] = inv.TaxPercent + "% (" + FormUtil.FormatVnd(inv.TaxAmount) + ")",
+                    ["Tổng cộng"] = FormUtil.FormatVnd(inv.TotalAmount),
+                    ["Đã thu"] = FormUtil.FormatVnd(inv.PaidAmount),
+                    ["Còn nợ"] = FormUtil.FormatVnd(inv.DebtAmount),
+                    ["Trạng thái"] = inv.StatusDisplay
+                };
+                var ok = PdfExporter.ExportTable(table, dlg.FileName, "HÓA ĐƠN " + inv.Code, out var error, header);
+                if (ok)
+                {
+                    FormUtil.ShowSuccess("Đã xuất hóa đơn PDF.");
+                    try { System.Diagnostics.Process.Start(dlg.FileName); } catch { }
+                }
+                else FormUtil.ShowError(error);
+            }
+        }
+
+        private void Edit()
+        {
+            var inv = _svc.GetById(_invId);
+            if (inv == null || inv.Status == "VOID") return;
+            using (var dlg = new InvoiceEditDialog(_svc, inv))
+                if (dlg.ShowDialog() == DialogResult.OK) Reload();
         }
     }
 
@@ -359,6 +426,81 @@ namespace GarageMS
             if (!decimal.TryParse(_txtAmount.Text, out var amount) || amount <= 0) { FormUtil.ShowWarning("Số tiền không hợp lệ."); return; }
 
             var op = _svc.AddPayment(_invId, m.Id, amount, _txtRef.Text.Trim(), _txtNote.Text.Trim());
+            if (op.Success) { FormUtil.ShowSuccess(op.Message); DialogResult = DialogResult.OK; Close(); }
+            else FormUtil.ShowError(op.Message);
+        }
+    }
+
+    /// <summary>
+    /// InvoiceEditDialog - Sửa thông tin hóa đơn (chiết khấu, ghi chú).
+    /// </summary>
+    public partial class InvoiceEditDialog : Form
+    {
+        private readonly InvoiceService _svc;
+        private readonly Invoice _inv;
+        private GTextBox _txtDiscount, _txtNote;
+
+        public InvoiceEditDialog(InvoiceService svc, Invoice inv)
+        {
+            _svc = svc;
+            _inv = inv;
+            InitializeComponent();
+            SetupUi();
+            ThemeManager.Apply(this);
+            LoadValues();
+        }
+
+        private void InitializeComponent()
+        {
+            Text = "Sửa hóa đơn";
+            StartPosition = FormStartPosition.CenterParent;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+            ClientSize = new Size(460, 260);
+            Font = new Font("Segoe UI", 10);
+            Icon = UiResources.Icon;
+        }
+
+        private void SetupUi()
+        {
+            var lblInv = new Label
+            {
+                Text = _inv.Code + " - " + _inv.CustomerName + " | Tổng: " + FormUtil.FormatVnd(_inv.TotalAmount),
+                Location = new Point(40, 20),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 10, FontStyle.Bold),
+                ForeColor = ThemeManager.Palette.TextColor
+            };
+
+            _txtDiscount = new GTextBox { PlaceholderText = "Chiết khấu (VNĐ)", Location = new Point(40, 80), Width = 180, Font = new Font("Segoe UI", 11) };
+            var lbl1 = new Label { Text = "Chiết khấu", Location = new Point(40, 60), AutoSize = true };
+
+            _txtNote = new GTextBox { PlaceholderText = "Ghi chú hóa đơn", Location = new Point(240, 80), Width = 180, Font = new Font("Segoe UI", 11) };
+            var lbl2 = new Label { Text = "Ghi chú", Location = new Point(240, 60), AutoSize = true };
+
+            var btnSave = ThemeManager.CreateButton("LƯU", "primary", 110);
+            btnSave.Location = new Point(310, 160);
+            btnSave.Click += BtnSave_Click;
+            var btnCancel = ThemeManager.CreateButton("Hủy", "outline", 90);
+            btnCancel.Location = new Point(205, 160);
+            btnCancel.Click += (s, e) => Close();
+
+            Controls.AddRange(new Control[] { lblInv, lbl1, _txtDiscount, lbl2, _txtNote, btnSave, btnCancel });
+        }
+
+        private void LoadValues()
+        {
+            _txtDiscount.Text = _inv.DiscountAmount.ToString("0");
+            _txtNote.Text = _inv.Note;
+        }
+
+        private void BtnSave_Click(object sender, EventArgs e)
+        {
+            if (!decimal.TryParse(_txtDiscount.Text, out var disc) || disc < 0)
+            { FormUtil.ShowWarning("Chiết khấu không hợp lệ."); return; }
+            if (disc > _inv.SubTotal) { FormUtil.ShowWarning("Chiết khấu không được lớn hơn tạm tính (" + FormUtil.FormatVnd(_inv.SubTotal) + ")."); return; }
+
+            var op = _svc.UpdateInfo(_inv.Id, disc, _txtNote.Text.Trim());
             if (op.Success) { FormUtil.ShowSuccess(op.Message); DialogResult = DialogResult.OK; Close(); }
             else FormUtil.ShowError(op.Message);
         }

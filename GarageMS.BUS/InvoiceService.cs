@@ -33,6 +33,18 @@ namespace GarageMS.BUS
             catch (Exception ex) { return OperationResult.Fail(ex.Message); }
         }
 
+        public OperationResult UpdateInfo(int invoiceId, decimal discountAmount, string note)
+        {
+            if (discountAmount < 0) return OperationResult.Fail("Chiết khấu không được âm.");
+            try
+            {
+                _dal.UpdateInfo(invoiceId, discountAmount, note);
+                DbHelper.Log("UPDATE", "Invoice", "Invoices", invoiceId.ToString());
+                return OperationResult.Ok("Đã cập nhật hóa đơn.");
+            }
+            catch (Exception ex) { return OperationResult.Fail(ex.Message); }
+        }
+
         // ==================== THANH TOÁN ====================
 
         public List<PaymentMethod> GetPaymentMethods() => _dal.GetAllPaymentMethods();
@@ -70,8 +82,9 @@ namespace GarageMS.BUS
         // ==================== LỊCH HẸN ====================
 
         public List<Appointment> SearchAppointments(string keyword = null, string status = null,
+                                                    int? customerId = null,
                                                     DateTime? from = null, DateTime? to = null)
-            => _dal.SearchAppointments(keyword, status, from, to);
+            => _dal.SearchAppointments(keyword, status, customerId, from, to);
 
         public OperationResult SaveAppointment(Appointment a)
         {

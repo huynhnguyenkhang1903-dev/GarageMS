@@ -9,16 +9,21 @@ namespace GarageMS.DAL
     /// </summary>
     public class ServiceDal : BaseRepository
     {
-        public List<Service> Search(string keyword = null)
+        public List<Service> Search(string keyword = null, int? customerId = null)
         {
             return QueryList<Service>(
                 @"SELECT s.*, c.Name AS CategoryName FROM dbo.Services s
                   LEFT JOIN dbo.ServiceCategories c ON c.Id = s.CategoryId
                   WHERE s.IsActive = 1
+                    AND (@cus IS NULL OR EXISTS (
+                        SELECT 1 FROM dbo.RepairOrderServices ros
+                        JOIN dbo.RepairOrders ro ON ro.Id = ros.RepairOrderId
+                        WHERE ros.ServiceId = s.Id AND ro.CustomerId = @cus))
                     AND (@kw IS NULL OR s.Name LIKE '%' + @kw + '%'
                          OR s.Code LIKE '%' + @kw + '%' OR c.Name LIKE '%' + @kw + '%')
                   ORDER BY s.Id",
-                P("@kw", string.IsNullOrEmpty(keyword) ? null : keyword));
+                P("@kw", string.IsNullOrEmpty(keyword) ? null : keyword),
+                P("@cus", customerId));
         }
 
         public List<Service> GetAllIncludingInactive()

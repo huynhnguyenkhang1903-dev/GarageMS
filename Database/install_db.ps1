@@ -32,7 +32,7 @@ $files = Get-ChildItem -Path $scriptDir -Filter "*.sql" | Sort-Object Name | Whe
 
 foreach ($file in $files) {
     Write-Host "Đang chạy: $($file.Name) ..." -NoNewline
-    & $SqlCmd -S $Server -E -b -i $file.FullName | Out-Null
+    & $SqlCmd -S $Server -E -b -f 65001 -i $file.FullName | Out-Null
     if ($LASTEXITCODE -ne 0) {
         Write-Host "  [THẤT BẠI]" -ForegroundColor Red
         Write-Error "Script $($file.Name) lỗi. Dừng cài đặt."

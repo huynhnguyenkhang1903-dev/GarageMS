@@ -384,6 +384,24 @@ BEGIN
 END
 GO
 
+-- Vai trò Khách hàng: chỉ xem dữ liệu liên quan đến bản thân (xe, phiếu sửa, hóa đơn, lịch hẹn của chính khách)
+IF NOT EXISTS (SELECT 1 FROM dbo.RolePermissions rp JOIN dbo.Roles r ON rp.RoleId = r.Id WHERE r.Code = N'CUSTOMER')
+BEGIN
+    INSERT INTO dbo.RolePermissions (RoleId, PermissionId)
+    SELECT r.Id, p.Id
+    FROM dbo.Roles r
+    JOIN dbo.Permissions p ON p.Code IN (
+        N'VEHICLE_VIEW', N'VEHICLE_CREATE', N'VEHICLE_EDIT',
+        N'SERVICE_VIEW',
+        N'PART_VIEW',
+        N'REPAIR_VIEW',
+        N'INVOICE_VIEW',
+        N'APPOINTMENT_VIEW', N'APPOINTMENT_EDIT'
+    )
+    WHERE r.Code = N'CUSTOMER';
+END
+GO
+
 /* -------------------------------------------------------------
    13. TÀI KHOẢN ADMIN MẶC ĐỊNH
        Tên đăng nhập : admin

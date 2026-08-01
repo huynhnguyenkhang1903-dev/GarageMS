@@ -9,7 +9,7 @@ namespace GarageMS.DAL
     /// </summary>
     public class PartDal : BaseRepository
     {
-        public List<Part> Search(string keyword = null, bool inStockOnly = false)
+        public List<Part> Search(string keyword = null, bool inStockOnly = false, int? customerId = null)
         {
             var sql = @"SELECT p.*, c.Name AS CategoryName, u.Name AS UnitName,
                                s.Name AS SupplierName,
@@ -19,6 +19,10 @@ namespace GarageMS.DAL
                         LEFT JOIN dbo.Units u ON u.Id = p.UnitId
                         LEFT JOIN dbo.Suppliers s ON s.Id = p.SupplierId
                         WHERE p.IsActive = 1
+                          AND (@cus IS NULL OR EXISTS (
+                              SELECT 1 FROM dbo.RepairOrderParts rop
+                              JOIN dbo.RepairOrders ro ON ro.Id = rop.RepairOrderId
+                              WHERE rop.PartId = p.Id AND ro.CustomerId = @cus))
                           AND (@kw IS NULL OR p.Name LIKE '%' + @kw + '%'
                                OR p.Code LIKE '%' + @kw + '%' OR p.Barcode LIKE '%' + @kw + '%'
                                OR c.Name LIKE '%' + @kw + '%')
@@ -26,7 +30,8 @@ namespace GarageMS.DAL
                         ORDER BY p.Name";
             return QueryList<Part>(sql,
                 P("@kw", string.IsNullOrEmpty(keyword) ? null : keyword),
-                P("@stock", inStockOnly));
+                P("@stock", inStockOnly),
+                P("@cus", customerId));
         }
 
         public List<Part> GetAllIncludingInactive(string keyword = null)

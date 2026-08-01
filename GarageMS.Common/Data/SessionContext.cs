@@ -40,6 +40,28 @@ namespace GarageMS.Common.Data
                 foreach (var c in codes) _permissions.Add(c);
         }
 
+        /// <summary>
+        /// Người dùng hiện tại có phải vai trò Khách hàng không.
+        /// </summary>
+        public static bool IsCustomer
+        {
+            get { return CurrentRoleCode == GarageMS.Common.RoleCodes.Customer; }
+        }
+
+        /// <summary>
+        /// Id khách hàng dùng để lọc dữ liệu hiển thị: với vai trò Khách hàng trả về
+        /// CustomerId hiện tại (hoặc -1 nếu tài khoản chưa liên kết -> không hiển thị dữ liệu);
+        /// với các vai trò khác trả về null (không lọc).
+        /// </summary>
+        public static int? ScopeCustomerId
+        {
+            get
+            {
+                if (!IsCustomer) return null;
+                return CurrentCustomerId ?? -1;
+            }
+        }
+
         public static void Reset()
         {
             CurrentUserId = null;

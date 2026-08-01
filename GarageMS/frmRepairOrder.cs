@@ -4,6 +4,8 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using GarageMS.BUS;
+using GarageMS.Common;
+using GarageMS.Common.Data;
 using GarageMS.Common.UI;
 using GarageMS.DTO;
 using RepairOrderService = GarageMS.BUS.RepairOrderService;
@@ -67,6 +69,10 @@ namespace GarageMS
             _btnComplete.Click += (s, e) => Complete(Selected());
             _btnCancel.Click += (s, e) => Cancel(Selected());
 
+            _btnAdd.Visible = SessionContext.HasPermission(Perm.RepairCreate);
+            _btnComplete.Visible = SessionContext.HasPermission(Perm.RepairComplete);
+            _btnCancel.Visible = SessionContext.HasPermission(Perm.RepairCancel);
+
             _grid = new DataGridView { Dock = DockStyle.Fill, Tag = "card" };
             _grid.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) OpenDetail(Selected()); };
 
@@ -86,7 +92,7 @@ namespace GarageMS
         private void LoadData()
         {
             string status = _cboStatus.SelectedIndex <= 0 ? null : RepairOrder.RepairOrderStatus.CodeOf(_cboStatus.SelectedItem.ToString());
-            var list = _svc.Search(_txtSearch.Text, status);
+            var list = _svc.Search(_txtSearch.Text, status, SessionContext.ScopeCustomerId);
             _grid.Columns.Clear();
             FormUtil.SetupGrid(_grid,
                 "Id|ID|50|H",
@@ -451,6 +457,21 @@ namespace GarageMS
             _tabs.TabPages.Add(tabParts);
             _tabs.TabPages.Add(tabAssign);
             _tabs.TabPages.Add(tabHistory);
+
+            // Khách hàng chỉ xem được chi tiết, không thao tác
+            if (SessionContext.IsCustomer)
+            {
+                _btnDiagnose.Visible = false;
+                _btnApprove.Visible = false;
+                _btnComplete.Visible = false;
+                _btnCancel.Visible = false;
+                _btnAddService.Visible = false;
+                _btnRemoveService.Visible = false;
+                _btnAddPart.Visible = false;
+                _btnRemovePart.Visible = false;
+                _btnAddAssign.Visible = false;
+                _btnProgress.Visible = false;
+            }
 
             Controls.Add(_tabs);
             Controls.Add(bottom);

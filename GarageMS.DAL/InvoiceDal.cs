@@ -53,6 +53,16 @@ namespace GarageMS.DAL
                 P("@id", invoiceId), P("@d", discountAmount));
         }
 
+        public void UpdateInfo(int invoiceId, decimal discountAmount, string note)
+        {
+            Execute(
+                @"UPDATE dbo.Invoices SET DiscountAmount=@d, Note=@note,
+                   TaxAmount=(SubTotal-@d)*TaxPercent/100,
+                   TotalAmount=(SubTotal-@d)+((SubTotal-@d)*TaxPercent/100)
+                  WHERE Id=@id",
+                P("@id", invoiceId), P("@d", discountAmount), P("@note", note));
+        }
+
         public void Void(int id, string voidedBy)
         {
             Execute(
@@ -117,6 +127,7 @@ namespace GarageMS.DAL
         // ==================== LỊCH HẸN ====================
 
         public List<Appointment> SearchAppointments(string keyword = null, string status = null,
+                                                    int? customerId = null,
                                                     System.DateTime? from = null, System.DateTime? to = null)
         {
             return QueryList<Appointment>(
@@ -126,11 +137,13 @@ namespace GarageMS.DAL
                   LEFT JOIN dbo.Vehicles v ON v.Id = a.VehicleId
                   WHERE (@kw IS NULL OR a.Code LIKE '%' + @kw + '%' OR c.FullName LIKE '%' + @kw + '%')
                     AND (@st IS NULL OR a.Status = @st)
+                    AND (@cus IS NULL OR a.CustomerId = @cus)
                     AND (@from IS NULL OR a.AppointmentDate >= @from)
                     AND (@to IS NULL OR a.AppointmentDate < DATEADD(DAY, 1, @to))
                   ORDER BY a.AppointmentDate DESC",
                 P("@kw", string.IsNullOrEmpty(keyword) ? null : keyword),
                 P("@st", string.IsNullOrEmpty(status) ? null : status),
+                P("@cus", customerId),
                 P("@from", from), P("@to", to));
         }
 

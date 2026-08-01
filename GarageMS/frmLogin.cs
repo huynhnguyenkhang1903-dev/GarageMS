@@ -150,13 +150,13 @@ namespace GarageMS
         {
             ThemeManager.Apply(this);
             // Tô màu gradient nền trái
-            var grad = new LinearGradientBrush(
-                _leftPanel.ClientRectangle,
-                ThemeManager.Palette.PrimaryDark,
-                ThemeManager.Palette.Primary,
-                45f);
-            _leftPanel.Paint += (s, e) => e.Graphics.FillRectangle(grad, _leftPanel.ClientRectangle);
-            grad.Dispose();
+            _leftPanel.Paint += (s, e) =>
+            {
+                var rect = _leftPanel.ClientRectangle;
+                if (rect.Width <= 0 || rect.Height <= 0) return;
+                using (var grad = new LinearGradientBrush(rect, ThemeManager.Palette.PrimaryDark, ThemeManager.Palette.Primary, 45f))
+                    e.Graphics.FillRectangle(grad, rect);
+            };
         }
 
         private void BtnLogin_Click(object sender, EventArgs e)

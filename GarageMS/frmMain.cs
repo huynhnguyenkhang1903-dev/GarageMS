@@ -66,6 +66,7 @@ namespace GarageMS
             AddNav("repair", "PHIẾU SỬA CHỮA", "REPAIR_VIEW", () => new frmRepairOrder());
             AddNav("invoice", "HÓA ĐƠN & THU TIỀN", "INVOICE_VIEW", () => new frmInvoice());
             AddNav("appointment", "LỊCH HẸN", "APPOINTMENT_VIEW", () => new frmAppointment());
+            AddNav("promotion", "KHUYẾN MÃI", "PROMOTION_VIEW", () => new frmPromotion());
             AddNav("employee", "NHÂN SỰ", "EMPLOYEE_VIEW", () => new frmEmployee());
             AddNav("attendance", "CHẤM CÔNG & LƯƠNG", "ATTENDANCE_VIEW", () => new frmAttendance());
             AddNav("report", "BÁO CÁO", "REPORT_VIEW", () => new frmReport());

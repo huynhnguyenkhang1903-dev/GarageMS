@@ -13,6 +13,7 @@ bld/
 *.suo
 *.userosscache
 *.sln.docstates
+*.slnx
 .vscode/
 
 # NuGet

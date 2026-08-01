@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using GarageMS.BUS;
+using GarageMS.Common;
+using GarageMS.Common.Data;
 using GarageMS.Common.UI;
 using GarageMS.DTO;
 
@@ -62,6 +64,11 @@ namespace GarageMS
             _btnDelete.Click += BtnDelete_Click;
             _btnLowStock.Click += (s, e) => LoadData(null, true);
 
+            _btnAdd.Visible = SessionContext.HasPermission(Perm.PartCreate);
+            _btnEdit.Visible = SessionContext.HasPermission(Perm.PartEdit);
+            _btnDelete.Visible = SessionContext.HasPermission(Perm.PartDelete);
+            _btnLowStock.Visible = SessionContext.HasPermission(Perm.PartView) && !SessionContext.IsCustomer;
+
             _grid = new DataGridView { Dock = DockStyle.Fill, Tag = "card" };
             _grid.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) Edit(Selected()); };
 
@@ -104,7 +111,7 @@ namespace GarageMS
             }
             else
             {
-                foreach (var p in _svc.Search(keyword, _chkInStock.Checked))
+                foreach (var p in _svc.Search(keyword, _chkInStock.Checked, SessionContext.ScopeCustomerId))
                     AddRow(p);
             }
         }

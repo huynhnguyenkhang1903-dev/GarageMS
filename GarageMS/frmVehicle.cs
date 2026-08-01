@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using GarageMS.BUS;
+using GarageMS.Common.Data;
 using GarageMS.Common.UI;
 using GarageMS.DTO;
 
@@ -76,7 +77,7 @@ namespace GarageMS
 
         private void LoadData(string keyword = null)
         {
-            var list = _svc.Search(keyword);
+            var list = _svc.Search(keyword, SessionContext.ScopeCustomerId);
             _grid.Columns.Clear();
             FormUtil.SetupGrid(_grid,
                 "Id|ID|50|H",
@@ -137,7 +138,7 @@ namespace GarageMS
         private readonly VehicleService _svc;
         private readonly CustomerService _cusSvc;
 
-        private GTextBox _txtPlate, _txtVIN, _txtEngine, _txtChassis, _txtColor, _txtNote;
+        private GTextBox _txtPlate, _txtVIN, _txtEngine, _txtChassis, _txtColor;
         private ComboBox _cboCustomer, _cboBrand, _cboModel, _cboFuel, _cboGear;
         private GTextBox _txtYear, _txtMileage;
 
@@ -213,6 +214,17 @@ namespace GarageMS
             _cboCustomer.Items.Add(new Item(-1, "(Chọn khách hàng)"));
             foreach (var c in _cusSvc.Search()) _cboCustomer.Items.Add(new Item(c.Id, c.FullName + " - " + c.Phone));
             _cboCustomer.DisplayMember = "Text";
+
+            if (SessionContext.IsCustomer)
+            {
+                _cboCustomer.Enabled = false;
+                _cboCustomer.Items.Clear();
+                foreach (var c in _cusSvc.Search())
+                    if (c.Id == (SessionContext.CurrentCustomerId ?? -1))
+                        _cboCustomer.Items.Add(new Item(c.Id, c.FullName + " - " + c.Phone));
+                _cboCustomer.DisplayMember = "Text";
+                if (_cboCustomer.Items.Count > 0) _cboCustomer.SelectedIndex = 0;
+            }
 
             _cboBrand.Items.Add(new Item(-1, "(Tất cả)"));
             foreach (var b in _svc.GetBrands()) _cboBrand.Items.Add(new Item(b.Id, b.Name));

@@ -13,7 +13,7 @@ namespace GarageMS.BUS
     {
         private readonly PartDal _dal = new PartDal();
 
-        public List<Part> Search(string keyword = null, bool inStockOnly = false) => _dal.Search(keyword, inStockOnly);
+        public List<Part> Search(string keyword = null, bool inStockOnly = false, int? customerId = null) => _dal.Search(keyword, inStockOnly, customerId);
 
         public List<Part> GetAllIncludingInactive(string keyword = null) => _dal.GetAllIncludingInactive(keyword);
 

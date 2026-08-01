@@ -13,7 +13,7 @@ namespace GarageMS.BUS
     {
         private readonly ServiceDal _dal = new ServiceDal();
 
-        public List<Service> Search(string keyword = null) => _dal.Search(keyword);
+        public List<Service> Search(string keyword = null, int? customerId = null) => _dal.Search(keyword, customerId);
 
         public List<Service> GetAllIncludingInactive() => _dal.GetAllIncludingInactive();
 

@@ -11,6 +11,7 @@
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <ApplicationIcon>Resources\garage.ico</ApplicationIcon>
     <StartupObject>GarageMS.Program</StartupObject>
+    <NoWarn>$(NoWarn);NU1603</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\GarageMS.DTO\GarageMS.DTO.csproj" />
